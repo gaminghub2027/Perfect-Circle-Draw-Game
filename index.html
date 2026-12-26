@@ -1,0 +1,226 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Perfect Circle Challenge</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+ background:#090d18;color:white;
+ font-family:Arial,sans-serif;
+ min-height:100vh;text-align:center;
+ padding:20px 14px;
+}
+.container{max-width:480px;margin:auto}
+h1{font-size:29px;margin:15px 0 7px;color:#65eaff}
+.sub{color:#9ba8c2;font-size:14px;margin-bottom:20px}
+.stats{display:flex;gap:10px;margin-bottom:16px}
+.stat{
+ flex:1;background:#151e32;padding:14px 5px;
+ border:1px solid #263751;border-radius:13px
+}
+.stat small{color:#a6b5d0}
+.stat strong{display:block;font-size:23px;margin-top:7px;color:#66eaff}
+.canvas-box{
+ background:#111a2c;border:1px solid #30445f;
+ border-radius:20px;padding:12px;
+}
+canvas{
+ display:block;width:100%;aspect-ratio:1;
+ background:#0b1323;border-radius:13px;
+ touch-action:none;cursor:crosshair;
+}
+.instruction{color:#b8c6dd;margin:15px 0;font-size:14px}
+.result{
+ background:#151e32;border-radius:17px;
+ padding:20px;margin-top:17px;
+}
+.score{font-size:48px;font-weight:bold;color:#66eaff}
+.result p{color:#aab8ce;margin:8px}
+button{
+ width:100%;padding:15px;margin-top:12px;
+ border:0;border-radius:12px;font-size:16px;
+ font-weight:bold;cursor:pointer;
+}
+.primary{background:linear-gradient(90deg,#00d9ff,#497bff);color:#06111f}
+.whatsapp{background:#20c968;color:white}
+.secondary{background:#263751;color:white}
+button:active{transform:scale(.97)}
+footer{margin:25px 0;color:#72839e;font-size:12px}
+footer a{color:#65eaff}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>⭕ Perfect Circle</h1>
+<p class="sub">Draw it. Test your accuracy. Beat your score!</p>
+
+<div class="stats">
+ <div class="stat"><small>BEST SCORE</small><strong id="best">0%</strong></div>
+ <div class="stat"><small>LAST SCORE</small><strong id="last">0%</strong></div>
+</div>
+
+<div class="canvas-box">
+<canvas id="canvas" width="600" height="600"></canvas>
+</div>
+
+<p class="instruction" id="instruction">👇 Finger se ek perfect circle draw karo!</p>
+
+<div class="result">
+ <p>Your Accuracy</p>
+ <div class="score" id="score">0%</div>
+ <p id="message">Ready for the challenge?</p>
+</div>
+
+<button class="primary" onclick="resetGame()">↻ PLAY AGAIN</button>
+<button class="whatsapp" onclick="shareWhatsApp()">WhatsApp par Score Share Karo</button>
+<button class="secondary" onclick="copyLink()">Copy Website Link</button>
+
+<footer>
+Powered by Gaming Hub<br>
+<a href="https://gaminghub2027.github.io/Perfect-Circle-Draw-Game/" target="_blank">Visit Gaming Hub</a>
+</footer>
+</div>
+
+<script>
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+const scoreEl=document.getElementById("score");
+const bestEl=document.getElementById("best");
+const lastEl=document.getElementById("last");
+const message=document.getElementById("message");
+const instruction=document.getElementById("instruction");
+
+const website="https://gaminghub2027.github.io/Perfect-Circle-Draw-Game/";
+let drawing=false,points=[],finished=false;
+let best=Number(localStorage.getItem("circleBest")||0);
+bestEl.textContent=best+"%";
+
+function background(){
+ ctx.clearRect(0,0,600,600);
+ ctx.strokeStyle="#1b2b43";
+ ctx.lineWidth=1;
+ for(let i=50;i<600;i+=50){
+  ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,600);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(600,i);ctx.stroke();
+ }
+ ctx.beginPath();
+ ctx.arc(300,300,190,0,Math.PI*2);
+ ctx.strokeStyle="#28435d";ctx.setLineDash([8,10]);ctx.lineWidth=2;
+ ctx.stroke();ctx.setLineDash([]);
+}
+background();
+
+function position(e){
+ const r=canvas.getBoundingClientRect();
+ return {
+  x:(e.clientX-r.left)*600/r.width,
+  y:(e.clientY-r.top)*600/r.height
+ };
+}
+canvas.addEventListener("pointerdown",e=>{
+ if(finished)return;
+ drawing=true;points=[];
+ canvas.setPointerCapture(e.pointerId);
+ points.push(position(e));
+ instruction.textContent="Keep drawing your circle...";
+});
+canvas.addEventListener("pointermove",e=>{
+ if(!drawing)return;
+ points.push(position(e));
+ drawLine();
+});
+canvas.addEventListener("pointerup",()=>{
+ if(!drawing)return;
+ drawing=false;
+ if(points.length>15)calculateScore();
+});
+canvas.addEventListener("pointercancel",()=>{
+ drawing=false;
+});
+
+function drawLine(){
+ background();
+ if(points.length<2)return;
+ ctx.beginPath();
+ ctx.moveTo(points[0].x,points[0].y);
+ for(let p of points)ctx.lineTo(p.x,p.y);
+ ctx.strokeStyle="#55eaff";
+ ctx.lineWidth=6;
+ ctx.lineCap="round";
+ ctx.lineJoin="round";
+ ctx.shadowColor="#00d9ff";
+ ctx.shadowBlur=12;
+ ctx.stroke();
+ ctx.shadowBlur=0;
+}
+
+function calculateScore(){
+ finished=true;
+ let cx=0,cy=0;
+ points.forEach(p=>{cx+=p.x;cy+=p.y});
+ cx/=points.length;cy/=points.length;
+
+ let distances=points.map(p=>Math.hypot(p.x-cx,p.y-cy));
+ let radius=distances.reduce((a,b)=>a+b,0)/distances.length;
+ let variance=distances.reduce((a,b)=>a+Math.pow(b-radius,2),0)/distances.length;
+ let deviation=Math.sqrt(variance)/radius;
+
+ let closure=Math.hypot(
+ points[0].x-points[points.length-1].x,
+ points[0].y-points[points.length-1].y
+ )/radius;
+
+ let accuracy=Math.round(Math.max(0,Math.min(100,
+ 100-deviation*150-closure*12
+ )));
+
+ if(radius<30)accuracy=0;
+
+ scoreEl.textContent=accuracy+"%";
+ lastEl.textContent=accuracy+"%";
+
+ if(accuracy>best){
+ best=accuracy;
+ localStorage.setItem("circleBest",best);
+ bestEl.textContent=best+"%";
+ message.textContent="🏆 New Best Score!";
+ }else if(accuracy>=90){
+ message.textContent="🔥 Amazing! Almost Perfect!";
+ }else if(accuracy>=75){
+ message.textContent="👏 Great Drawing!";
+ }else if(accuracy>=50){
+ message.textContent="👍 Good Try! Keep Practicing!";
+ }else{
+ message.textContent="Try Again! You can do better!";
+ }
+ instruction.textContent="Challenge complete!";
+}
+
+function resetGame(){
+ drawing=false;points=[];finished=false;
+ scoreEl.textContent="0%";
+ message.textContent="Ready for the challenge?";
+ instruction.textContent="👇 Finger se ek perfect circle draw karo!";
+ background();
+}
+
+function shareWhatsApp(){
+ let s=scoreEl.textContent;
+ let text=`🎮 I played Perfect Circle Challenge!\n\n⭕ My Score: ${s}\n🏆 Best Score: ${best}%\n\nCan you beat my score? 😎\n\nPlay here:\n${website}\n\nPowered by Gaming Hub`;
+ window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");
+}
+
+function copyLink(){
+ if(navigator.clipboard){
+  navigator.clipboard.writeText(website)
+   .then(()=>alert("Website link copied!"));
+ }else{
+  prompt("Copy website link:",website);
+ }
+}
+</script>
+</body>
+</html>
